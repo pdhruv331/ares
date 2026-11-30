@@ -52,8 +52,11 @@ The project became a git repo on 2026-10-01. Commit after each working step. Sec
 
 - The ARES window is the desktop (`surface.js`: desktop / lifted / window; `renderer/surface.js`: looks, click-through
   hit-testing, pacing). The wallpaper windows are the backdrop below the icons. Icons → `dash.js` walls.
-- Desk mode: `desk.js` (when), `addressed.js` (is it for her), voiceprint always checked without the wake word.
-  Overheard speech is never logged as text, sent to the brain or shown as subtitles; keep it that way.
+- Desk mode: `desk.js` (when), `addressed.js` (is it for her). Voice ID is OFF by default (since 2026-11-30, the user's call): the
+  voiceprint is checked without the wake word only when Voice ID is on, and desk mode no longer needs one. Her own voice is never a
+  command (`isEcho` in `onCommand`), and the listener re-sends `pause`/`speaking on` after start and unmute (`listener.js resend()`:
+  a pause sent before the ears opened used to be dropped, so she heard her own wake line). A first enrolment saves the voiceprint OFF;
+  only the Voice ID switch turns it on. Overheard speech is never logged as text, sent to the brain or shown as subtitles; keep it that way.
 - Dev-only test hooks (ignored when packaged): `window.ares.surface.test('show'|'window'|'hide')`,
   `testHear({type:'command', text, addressed:false, trusted})`, `testDesk({mic, idleMin})`, `Surface.hold({...})`.
   The dev instance can't share the mic with the installed ARES, so inject speech instead.

@@ -158,7 +158,7 @@ class VoiceId {
       version: 1,
       model: 'nemo_en_titanet_small',
       createdAt: new Date().toISOString(),
-      enabled: true,
+      enabled: this.profile?.enabled === true, // off by default; a retrain keeps the user's choice
       threshold: +threshold.toFixed(3),
       consistency: +worst.toFixed(3),
       samples: samples.slice(-MAX_SAMPLES).map((v) => v.map((x) => +x.toFixed(5))),

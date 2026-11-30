@@ -12,6 +12,8 @@ class WakeListener extends EventEmitter {
     this.child = null;
     this.muted = false;
     this.awake = false;
+    this.paused = false;   // her voice is playing through the window: the mic ignores it (re-sent on start/unmute)
+    this.talking = false;  // she's speaking (barge-in watch), likewise
     this.muteTimer = null;
     this.muteUntil = null;
     this.restarts = 0;
@@ -67,6 +69,12 @@ class WakeListener extends EventEmitter {
     });
     this.send(this.muted ? 'start\nmute' : 'start');
     if (this.awake) this.send('awake on');
+    if (!this.muted) this.resend();
+  }
+  /** What the window told it while it wasn't listening (not running yet, or muted): her voice is playing. */
+  resend() {
+    if (this.paused) this.send('pause');
+    if (this.talking) this.send('speaking on');
   }
 
   stop() {
@@ -104,6 +112,7 @@ class WakeListener extends EventEmitter {
     clearTimeout(this.muteTimer);
     this.muteUntil = null;
     this.send('unmute');
+    this.resend();
     this.emit('state');
   }
 
@@ -141,11 +150,11 @@ class WakeListener extends EventEmitter {
   playEnd(id) { this.send(`playend ${id}`); }
   stopPlay() { this.send('stopplay'); }
   /** While ARES talks, listen for the user cutting in (barge-in). */
-  speaking(on) { if (!this.muted) this.send(`speaking ${on ? 'on' : 'off'}`); }
+  speaking(on) { this.talking = on; if (!this.muted) this.send(`speaking ${on ? 'on' : 'off'}`); }
   barge(accept) { this.send(`barge ${accept ? 'yes' : 'no'}`); }
 
-  pause() { if (!this.muted) this.send('pause'); }
-  resume() { if (!this.muted) this.send('resume'); }
+  pause() { this.paused = true; if (!this.muted) this.send('pause'); }
+  resume() { this.paused = false; if (!this.muted) this.send('resume'); }
 }
 
 function listenerPath(app) {

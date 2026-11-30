@@ -628,7 +628,7 @@ function deskMenu() {
       refreshTray();
     } },
     { label: '⚠ Your voice isn\'t matching lately: Retrain Voice ID…', visible: o.enabled && voiceId.drifting, click: () => { showWindow(); win.webContents.send('voiceid-enroll'); } },
-    { label: o.enabled ? (st.active ? 'Listening: only your voice, only when you talk to her' : `Paused: ${st.reason}`) : 'Desk mode is off', enabled: false },
+    { label: o.enabled ? (st.active ? `Listening: ${voiceId.enabled ? 'only your voice, ' : ''}only when you talk to her` : `Paused: ${st.reason}`) : 'Desk mode is off', enabled: false },
     { label: 'Desk Mode Idle Timeout', enabled: o.enabled, submenu: [2, 5, 10, 15].map(idle) },
   ];
 }
@@ -875,11 +875,17 @@ async function onCommand(evt) {
   const harmless = r.intent === 'stop' || (r.intent === 'nevermind' && r.local && Date.now() - lastBargeAt < 15_000);
   let addressed = evt.addressed !== false;
   talk.fromWake = false;
-  // Heard without the wake word (desk mode / "stay awake"): only the owner's voice counts (checked against the
-  // voiceprint even with Voice ID off), and only when it's clearly said TO her. Otherwise she stays quiet, and
-  // nothing of it goes to the brain or the log.
+  // Heard without the wake word (desk mode / "stay awake"): her own voice leaking into the mic is never a command,
+  // and it has to be clearly said TO her (judgeAddressed below). With Voice ID on, only the owner's voice counts too.
+  // Otherwise she stays quiet, and nothing of it goes to the brain or the log.
+  if (!addressed && !evt.trusted && isEcho(evt.text || '')) {
+    win?.webContents.send('listener-event', { type: 'ignored' });
+    orb?.listenerEvent({ type: 'ignored' });
+    latency.flush('her own voice');
+    return log('overheard', { words: nWords, verdict: 'echo' });
+  }
   const tTrust = Date.now();
-  const check = evt.trusted || harmless ? { ok: true, score: null } : voiceId.verify(evt.audio, { force: !addressed });
+  const check = evt.trusted || harmless ? { ok: true, score: null } : voiceId.verify(evt.audio);
   latency.mark('trust', Date.now(), { trustMs: Date.now() - tTrust, trusted: check.ok, voiceScore: check.score == null ? null : +check.score.toFixed(3) });
   if (manualAwake) touchAwake();
   learnVoice(evt, check);

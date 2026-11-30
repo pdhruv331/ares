@@ -1,7 +1,6 @@
 // Desk mode (docs/live-desktop-prompt.md §4): while the user is at the Mac, ARES listens without the wake word.
 //
-// On when ALL of: the setting is on (default), a voiceprint exists (only the owner's voice counts without the wake
-// word), the user touched the keyboard or mouse in the last few minutes (default 5), the screen is unlocked and
+// On when ALL of: the setting is on (default), the user touched the keyboard or mouse in the last few minutes (default 5), the screen is unlocked and
 // awake, no other app is using the microphone (a FaceTime/Zoom/Meet/Teams/phone call, dictation, a recording), and
 // they haven't told her to go quiet. "Go quiet" holds until they've been away (idle or locked) and come back.
 // The listener's own always-listening mode does the hearing (on-device); main.js decides what gets answered.
@@ -58,7 +57,6 @@ class DeskMode extends EventEmitter {
     let reason = 'at the Mac';
     if (!o.enabled) reason = 'off';
     else if (this.held) reason = 'standby';
-    else if (!this.voiceId.enrolled) reason = 'needs Voice ID';
     else if (this.locked) reason = 'locked';
     else if (idle > o.idleMin * 60) reason = 'idle';
     else if (this.mic.length) reason = CALL_APPS[this.mic[0]] ? `on a call (${CALL_APPS[this.mic[0]]})` : `${this.mic[0]} is using the mic`;

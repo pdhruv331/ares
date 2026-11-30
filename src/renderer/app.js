@@ -681,7 +681,7 @@ const refreshVoiceId = () => window.ares.voiceId.status().then((s) => { renderVo
 window.ares.voiceId.onChanged(renderVoiceId);
 async function setVoiceId(on) {
   const s = await window.ares.voiceId.status();
-  if (on && !s.enrolled) return runEnrollment();
+  if (on && !s.enrolled) return runEnrollment(true);
   renderVoiceId(await window.ares.voiceId.enable(on));
   window.ares.resumeListening();
 }
@@ -713,7 +713,7 @@ const ENROLL_PHRASES = [
   'Turn on focus mode and hold my notifications for an hour.',
 ];
 let enrolling = false;
-async function runEnrollment() {
+async function runEnrollment(turnOn = false) {
   if (enrolling) return;
   enrolling = true;
   window.ares.pauseListening();
@@ -739,9 +739,13 @@ async function runEnrollment() {
   }
 
   const result = await window.ares.voiceId.finish();
-  const outro = result.ok
-    ? "Done. Your voiceprint is saved on this Mac, and from now on I'll only take instructions from you, sir."
-    : "I couldn't get enough clear samples, sir. Say learn my voice whenever you'd like to try again.";
+  if (result.ok && turnOn) await window.ares.voiceId.enable(true);
+  const on = result.ok && (turnOn || (await window.ares.voiceId.status()).enabled);
+  const outro = !result.ok
+    ? "I couldn't get enough clear samples, sir. Say learn my voice whenever you'd like to try again."
+    : on
+      ? "Done. Your voiceprint is saved on this Mac, and from now on I'll only take instructions from you, sir."
+      : "Done. Your voiceprint is saved on this Mac. Voice ID stays off until you switch it on under Listening and Voice ID, sir.";
   note('ares', outro);
   window.ares.pauseListening();
   await Voice.speak(outro);
